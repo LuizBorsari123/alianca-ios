@@ -123,10 +123,11 @@ struct Inicio: View {
                     botao: ativando ? "Ativando…" : "Ativar proteção") { aviso = true }
             if case .erro(let m) = protecao.estado { MensagemErro(texto: m) }
         case .desligada:
-            Chamada(rotulo: "Falta 1 passo", titulo: "Ligue o DNS do Aliança",
-                    texto: "A proteção já está no iPhone. Falta ligar: Ajustes → Geral → VPN e Gerenciamento de Dispositivo → DNS → toque em Aliança.",
-                    botao: "Abrir Ajustes") { abrirAjustes() }
-            PassosLigar()
+            Chamada(rotulo: "Atenção", titulo: "Proteção desligada",
+                    texto: "Religue agora: leva um toque. O conteúdo adulto volta a ser bloqueado no Wi-Fi e no 4G/5G deste iPhone.",
+                    botao: ativando ? "Ligando…" : "Religar proteção") {
+                Task { ativando = true; await protecao.religar(); Religar.deveEstarLigada = true; await sessao.sinal(protegido: protecao.ligada); ativando = false }
+            }
         case .ligada:
             // Com a assinatura pausada, o aviso lá em cima já explica: não dizer "Protegido" aqui.
             if sessao.bloqueioAtivo {
@@ -231,9 +232,6 @@ struct Inicio: View {
         await sessao.sinal(protegido: protecao.ligada)
     }
 
-    private func abrirAjustes() {
-        if let u = URL(string: UIApplication.openSettingsURLString) { abrir(u) }
-    }
 
     // ---------- guardião (cônjuge que guarda o PIN) ----------
     @ViewBuilder var blocoGuardiao: some View {
@@ -301,14 +299,6 @@ struct Numero: View {
     }
 }
 
-struct PassosLigar: View {
-    var body: some View {
-        Cartao {
-            Rotulo("Como ligar")
-            Corpo("1. Abra os Ajustes do iPhone.\n2. Toque em Geral.\n3. Toque em VPN e Gerenciamento de Dispositivo.\n4. Toque em DNS e escolha Aliança.\n5. Volte para o app: a tela fica verde sozinha.", 14, forte: true)
-        }
-    }
-}
 
 // Aviso antes de gravar a configuração de DNS (o que passa por ela, o que registramos e com quem compartilhamos).
 struct AvisoDNS: View {
@@ -318,12 +308,12 @@ struct AvisoDNS: View {
     var body: some View {
         Pagina {
             Titulo("Antes de ligar a proteção", 22).padding(.top, 8)
-            Corpo("Para bloquear conteúdo adulto, o Aliança configura o DNS criptografado deste iPhone.", 15, forte: true)
-            Corpo("• O que passa pelo DNS: só as consultas de endereço (DNS) de sites e apps, enviadas criptografadas ao filtro do Aliança. O conteúdo das páginas não passa por nós.", 14, forte: true)
+            Corpo("Para bloquear conteúdo adulto, o Aliança liga uma VPN local neste iPhone. Ela não leva sua navegação para servidor nenhum: só troca o DNS pelo DNS criptografado do Aliança.", 15, forte: true)
+            Corpo("• O que passa pelo filtro: só as consultas de endereço (DNS) de sites e apps, enviadas criptografadas. O conteúdo das páginas não passa por nós.", 14, forte: true)
             Corpo("• O que registramos: se a proteção está ligada e, quando um endereço é bloqueado, só o horário e a categoria \"conteúdo adulto\". Nunca o site, o link ou o histórico.", 14, forte: true)
             Corpo("• Com quem compartilhamos: o cônjuge que você convidar recebe um aviso se a proteção for desligada ou removida e quando houver uma tentativa bloqueada, sem nenhum site. Não vendemos dados nem usamos para anúncios.", 14, forte: true)
             Corpo("Você pode rever isso na Política de privacidade e excluir sua conta quando quiser, em Perfil.", 13)
-            Corpo("Em seguida, o iPhone vai perguntar se permite adicionar as configurações de DNS. Toque em Permitir.", 13, forte: true)
+            Corpo("Em seguida, o iPhone pergunta uma única vez se permite adicionar as configurações de VPN. Toque em Permitir (pode pedir o código do iPhone). Depois disso o app liga sozinho.", 13, forte: true)
             Botao("Concordo e quero ligar") { concordar() }
             Botao("Agora não", .fantasma) { fechar() }
         }
@@ -398,7 +388,7 @@ struct Blindagem: View {
             }
             Cartao {
                 Rotulo("Com honestidade")
-                Corpo("Essa é a proteção máxima para um iPhone comum. Se o DNS do Aliança for desligado, \(sessao.ehFilho ? "seus pais recebem" : "seu cônjuge recebe") um aviso.")
+                Corpo("Essa é a proteção máxima para um iPhone comum. Se a proteção do Aliança for desligada, \(sessao.ehFilho ? "seus pais recebem" : "seu cônjuge recebe") um aviso.")
             }
         }
         .navigationTitle("Blindagem do iPhone").navigationBarTitleDisplayMode(.inline)
@@ -419,7 +409,8 @@ struct InicioFilho: View {
                 Rotulo("Este celular")
                 Titulo(protecao.ligada ? "Protegido pela sua família" : "Proteção desligada", 23)
                 Corpo(protecao.ligada ? "Sites e conteúdos adultos ficam bloqueados neste celular, no Wi-Fi e nos dados móveis. Ninguém vê o que você acessa: seus pais só sabem se a proteção está ligada." : "Toque para ligar a proteção deste celular.")
-                if !protecao.ligada { Botao("Ativar proteção", .destaque) { aviso = true } }
+                if protecao.estado == .desligada { Botao("Religar proteção", .destaque) { Task { await protecao.religar(); Religar.deveEstarLigada = true; await sessao.sinal(protegido: protecao.ligada) } } }
+                else if !protecao.ligada { Botao("Ativar proteção", .destaque) { aviso = true } }
                 else if sessao.familia.b("temPinFilhos") || sessao.familia.b("temPin") {
                     if !pedindoPin { Botao("Desligar (pede o PIN dos pais)", .fantasma) { pedindoPin = true } }
                 } else { Corpo("Para desligar, fale com seu pai ou sua mãe.", 13) }
@@ -443,7 +434,6 @@ struct InicioFilho: View {
                     Botao("Deixar como está", .fantasma) { pedindoPin = false; pinPais = ""; erroPin = nil }
                 }
             }
-            if protecao.estado == .desligada { PassosLigar() }
             Cartao {
                 Rotulo("Precisa conversar?")
                 Corpo("Se algo te incomodou ou você viu algo que não queria, conte para alguém de confiança. Você não está sozinho.", 13)

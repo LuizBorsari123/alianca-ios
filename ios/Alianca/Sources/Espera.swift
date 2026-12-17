@@ -59,7 +59,7 @@ enum Religar {
         UserDefaults.standard.set(Date(), forKey: "religarAvisadoEm")
         let c = UNMutableNotificationContent()
         c.title = "Sua proteção está desligada"
-        c.body = "Religue em Ajustes → Geral → VPN e Gerenciamento de Dispositivo → DNS → Aliança. Seu cônjuge foi avisado."
+        c.body = "Abra o Aliança e toque em Religar proteção. Seu cônjuge foi avisado."
         c.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "religar", content: c, trigger: nil))
     }

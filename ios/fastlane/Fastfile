@@ -16,18 +16,31 @@ platform :ios do
                        keychain_path: File.expand_path("~/Library/Keychains/ci-db"), keychain_password: "ci",
                        output_path: "/tmp/cert")
       cert_id = lane_context[SharedValues::CERT_CERTIFICATE_ID]
-      get_provisioning_profile(api_key: api, app_identifier: "app.alianca.ios", force: true,
-                               output_path: "/tmp/prof", cert_id: cert_id)
-      perfil = lane_context[SharedValues::SIGH_NAME]
-      update_code_signing_settings(path: "Alianca.xcodeproj", use_automatic_signing: false,
-                                   team_id: "7H52S37P87", code_sign_identity: "Apple Distribution",
-                                   profile_name: perfil, bundle_identifier: "app.alianca.ios", targets: ["Alianca"])
+      # Extensão da VPN local: garante o App ID com Network Extensions.
+      ext = Spaceship::ConnectAPI::BundleId.find("app.alianca.ios.tunel")
+      unless ext
+        ext = Spaceship::ConnectAPI::BundleId.create(name: "Alianca Tunel", platform: "IOS", identifier: "app.alianca.ios.tunel")
+        UI.message("App ID da extensão criado.")
+      end
+      unless ext.get_capabilities.any? { |c| c.capability_type == "NETWORK_EXTENSIONS" }
+        ext.create_capability(Spaceship::ConnectAPI::BundleIdCapability::Type::NETWORK_EXTENSIONS)
+        UI.message("Network Extensions ligado na extensão.")
+      end
+      perfis = {}
+      { "app.alianca.ios" => "Alianca", "app.alianca.ios.tunel" => "AliancaTunel" }.each do |bid, alvo|
+        get_provisioning_profile(api_key: api, app_identifier: bid, force: true, output_path: "/tmp/prof", cert_id: cert_id)
+        perfis[bid] = lane_context[SharedValues::SIGH_NAME]
+        update_code_signing_settings(path: "Alianca.xcodeproj", use_automatic_signing: false,
+                                     team_id: "7H52S37P87", code_sign_identity: "Apple Distribution",
+                                     profile_name: perfis[bid], bundle_identifier: bid, targets: [alvo])
+      end
       build_app(project: "Alianca.xcodeproj", scheme: "Alianca", configuration: "Release",
                 export_method: "app-store", output_directory: "build", output_name: "Alianca.ipa",
                 xcargs: "CURRENT_PROJECT_VERSION=#{ENV['BUILD']}",
-                export_options: { provisioningProfiles: { "app.alianca.ios" => perfil } })
-      sh("cd .. && mkdir -p /tmp/ipa && cd /tmp/ipa && unzip -q -o #{File.expand_path('../build/Alianca.ipa')} && codesign -d --entitlements :- Payload/*.app > /tmp/ent.txt 2>&1; grep -E 'dns-settings|aps-environment' /tmp/ent.txt")
-      UI.user_error!("Faltou a permissão dns-settings no app assinado") unless File.read("/tmp/ent.txt").include?("dns-settings")
+                export_options: { provisioningProfiles: perfis })
+      sh("cd .. && mkdir -p /tmp/ipa && cd /tmp/ipa && unzip -q -o #{File.expand_path('../build/Alianca.ipa')} && codesign -d --entitlements :- Payload/*.app > /tmp/ent.txt 2>&1; codesign -d --entitlements :- Payload/*.app/PlugIns/*.appex > /tmp/ent-ext.txt 2>&1; cat /tmp/ent.txt /tmp/ent-ext.txt")
+      UI.user_error!("Faltou a permissão de VPN (packet-tunnel-provider) no app") unless File.read("/tmp/ent.txt").include?("packet-tunnel-provider")
+      UI.user_error!("Faltou a permissão de VPN na extensão") unless File.read("/tmp/ent-ext.txt").include?("packet-tunnel-provider")
       upload_to_testflight(api_key: api, ipa: "build/Alianca.ipa", skip_waiting_for_build_processing: true)
     ensure
       if cert_id

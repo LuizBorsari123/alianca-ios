@@ -15,6 +15,9 @@ targets:
   Alianca:
     type: application
     platform: iOS
+    dependencies:
+      - target: AliancaTunel
+        embed: true
     sources:
       - Alianca/Sources
       - Alianca/Fonts
@@ -23,6 +26,7 @@ targets:
       path: Alianca/Alianca.entitlements
       properties:
         com.apple.developer.networking.networkextension:
+          - packet-tunnel-provider
           - dns-settings
         aps-environment: production
     settings:
@@ -51,3 +55,28 @@ targets:
         UIRequiresFullScreen: true
         UIBackgroundModes: [fetch, remote-notification]
         BGTaskSchedulerPermittedIdentifiers: [app.alianca.ios.sinal]
+  AliancaTunel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - AliancaTunel
+    entitlements:
+      path: AliancaTunel/AliancaTunel.entitlements
+      properties:
+        com.apple.developer.networking.networkextension:
+          - packet-tunnel-provider
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.alianca.ios.tunel
+        PRODUCT_NAME: AliancaTunel
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: AliancaTunel/Info.plist
+      properties:
+        CFBundleDisplayName: Aliança
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).PacketTunnelProvider"
