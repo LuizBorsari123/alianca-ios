@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   simulador:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -98,7 +98,7 @@ jobs:
   testflight:
     if: github.event_name == 'workflow_dispatch'
     needs: simulador
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
