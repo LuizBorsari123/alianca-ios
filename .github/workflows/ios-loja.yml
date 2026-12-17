@@ -24,7 +24,11 @@ jobs:
           test -n "$P8" || { echo "Falta o segredo ASC_KEY_P8 no GitHub."; exit 1; }
           python3 - <<'EOF'
           import json, os
-          json.dump({"key_id": os.environ["KID"], "issuer_id": os.environ["ISS"], "key": os.environ["P8"], "in_house": False},
+          import re, textwrap
+          k = os.environ["P8"].replace("\r", "")
+          corpo = re.sub(r"\s+", "", re.sub(r"-----(BEGIN|END) PRIVATE KEY-----", "", k))
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(corpo, 64)) + "\n-----END PRIVATE KEY-----\n"
+          json.dump({"key_id": os.environ["KID"], "issuer_id": os.environ["ISS"], "key": pem, "in_house": False},
                     open("/tmp/asc.json", "w"))
           EOF
       - name: Enviar prints

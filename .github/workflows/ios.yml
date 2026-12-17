@@ -109,7 +109,17 @@ jobs:
         env: { P8: '${{ secrets.ASC_KEY_P8 }}' }
         run: |
           test -n "$P8" || { echo "Falta o segredo ASC_KEY_P8 no GitHub."; exit 1; }
-          mkdir -p ~/private_keys && printf '%s\n' "$P8" > ~/private_keys/AuthKey.p8
+          mkdir -p ~/private_keys
+          # Normaliza a chave colada (Windows CRLF, espaços, sem cabeçalho ou tudo numa linha).
+          python3 - <<'PY'
+          import os, re, textwrap
+          k = os.environ['P8'].replace('\r', '')
+          corpo = re.sub(r'-----(BEGIN|END) PRIVATE KEY-----', '', k)
+          corpo = re.sub(r'\s+', '', corpo)
+          pem = '-----BEGIN PRIVATE KEY-----\n' + '\n'.join(textwrap.wrap(corpo, 64)) + '\n-----END PRIVATE KEY-----\n'
+          open(os.path.expanduser('~/private_keys/AuthKey.p8'), 'w').write(pem)
+          print('chave: cabeçalho colado =', 'BEGIN PRIVATE KEY' in k, '| caracteres base64 =', len(corpo))
+          PY
       - name: Arquivar e enviar
         working-directory: ios
         env:
