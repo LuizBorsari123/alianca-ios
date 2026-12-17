@@ -40,12 +40,26 @@ jobs:
           json.dump({"key_id": os.environ["KID"], "issuer_id": os.environ["ISS"], "key": pem, "in_house": False},
                     open("/tmp/asc.json", "w"))
           EOF
+      - name: Print e nota de revisão da assinatura
+        env:
+          KID: LC73W2D564
+          ISS: f88408c5-baa2-4cd6-96fe-17d37abff8ec
+        run: |
+          pip install -q pyjwt cryptography
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open('/tmp/asc.json')); os.makedirs(os.path.expanduser('~/private_keys'), exist_ok=True)
+          open(os.path.expanduser('~/private_keys/AuthKey.p8'), 'w').write(d['key'])
+          PY
+          git fetch -q origin main && git show origin/main:ios/loja/revisao_assinatura.py > /tmp/rev.py
+          python3 /tmp/rev.py prints/assinatura-ele-light.png
       - name: Enviar prints
         run: |
           mkdir -p /tmp/shots/pt-BR
           cp prints/loja/*.png /tmp/shots/pt-BR/
           for n in $(echo "${{ inputs.excluir }}" | tr ',' ' '); do rm -f /tmp/shots/pt-BR/${n}-*.png; done
           ls -la /tmp/shots/pt-BR
+          ls /tmp/shots/pt-BR/*.png >/dev/null 2>&1 || { echo "Nenhum print para enviar."; exit 0; }
           mkdir -p /tmp/d/fastlane && cd /tmp/d && echo 'app_identifier("app.alianca.ios")' > fastlane/Deliverfile
           fastlane deliver --api_key_path /tmp/asc.json --app_identifier app.alianca.ios --platform ios \
             --skip_binary_upload true --skip_metadata true --skip_app_version_update true \
