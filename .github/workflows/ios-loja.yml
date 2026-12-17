@@ -57,6 +57,7 @@ jobs:
         run: |
           mkdir -p /tmp/shots/pt-BR
           cp prints/loja/*.png /tmp/shots/pt-BR/
+          git fetch -q origin main && for f in $(git ls-tree --name-only origin/main ios/loja/ipad/); do git show origin/main:$f > /tmp/shots/pt-BR/$(basename $f); done
           for n in $(echo "${{ inputs.excluir }}" | tr ',' ' '); do rm -f /tmp/shots/pt-BR/${n}-*.png; done
           ls -la /tmp/shots/pt-BR
           ls /tmp/shots/pt-BR/*.png >/dev/null 2>&1 || { echo "Nenhum print para enviar."; exit 0; }
