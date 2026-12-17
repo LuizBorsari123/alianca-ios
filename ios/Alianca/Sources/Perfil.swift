@@ -165,7 +165,7 @@ struct Perfil: View {
                 }
             }
 
-            NavigationLink { Blindagem() } label: { linha("Blindagem do iPhone", "Tempo de Uso com o código do cônjuge") }.buttonStyle(.plain)
+            NavigationLink { Blindagem() } label: { linha("Trava extra (opcional)", "Tempo de Uso da Apple com o código do cônjuge") }.buttonStyle(.plain)
 
             if !sessao.ehFilho {
                 Cartao {

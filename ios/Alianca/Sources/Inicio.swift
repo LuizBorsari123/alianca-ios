@@ -137,13 +137,6 @@ struct Inicio: View {
                     Corpo(sessao.conjuge != nil ? "\(sessao.nomeConjuge) é avisad\(sessao.conjugeEla ? "a" : "o") se a proteção cair." : "O conteúdo adulto está bloqueado neste iPhone, no Wi-Fi e no 4G/5G.")
                 }
             }
-            NavigationLink { Blindagem() } label: {
-                Cartao(variante: .aviso) {
-                    Rotulo("Blinde a proteção")
-                    Titulo("Tempo de Uso com o código do cônjuge", 18)
-                    Corpo("No iPhone, a trava contra desligar é o Tempo de Uso da Apple. Veja o passo a passo.", 13, forte: true)
-                }
-            }.buttonStyle(.plain)
             if pedirPin { cartaoPin } else if pedidoEm != nil && !sessao.familia.b("temPin") { cartaoEspera } else {
                 Button {
                     if sessao.familia.b("temPin") { pedirPin = true }
@@ -374,9 +367,9 @@ struct Blindagem: View {
         let q = sessao.ehFilho ? "o pai ou a mãe" : "o cônjuge"
         Pagina {
             Cartao(variante: .hero) {
-                Rotulo("Proteção forte no iPhone")
-                Titulo("A chave fica com \(sessao.ehFilho ? "os pais" : "o cônjuge")", 22)
-                Corpo("O iPhone não deixa um app travar o sistema. A trava real é o Tempo de Uso da Apple, com o código na mão \(sessao.ehFilho ? "dos seus pais" : "do seu cônjuge").")
+                Rotulo("Opcional")
+                Titulo("Trava extra com o Tempo de Uso", 22)
+                Corpo("Você não precisa fazer nada disto: a proteção do Aliança já fica sempre ativa sozinha e religa ao reiniciar o iPhone. Se quiserem ir além, o Tempo de Uso da Apple, com o código na mão \(sessao.ehFilho ? "dos seus pais" : "do seu cônjuge"), impede apagar o app.")
             }
             Cartao {
                 Rotulo("Parte 1 · Código do Tempo de Uso (\(q) faz)")
@@ -391,7 +384,7 @@ struct Blindagem: View {
                 Corpo("Essa é a proteção máxima para um iPhone comum. Se a proteção do Aliança for desligada, \(sessao.ehFilho ? "seus pais recebem" : "seu cônjuge recebe") um aviso.")
             }
         }
-        .navigationTitle("Blindagem do iPhone").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Trava extra").navigationBarTitleDisplayMode(.inline)
     }
 }
 
