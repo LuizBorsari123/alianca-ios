@@ -1,0 +1,52 @@
+name: Alianca
+options:
+  bundleIdPrefix: app.alianca
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: pt-BR
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_TEAM: "7H52S37P87"
+targets:
+  Alianca:
+    type: application
+    platform: iOS
+    sources:
+      - Alianca/Sources
+      - Alianca/Fonts
+      - Alianca/Assets.xcassets
+    entitlements:
+      path: Alianca/Alianca.entitlements
+      properties:
+        com.apple.developer.networking.networkextension:
+          - dns-settings
+        aps-environment: production
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.alianca.ios
+        PRODUCT_NAME: Alianca
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        INFOPLIST_KEY_CFBundleDisplayName: Aliança
+    info:
+      path: Alianca/Info.plist
+      properties:
+        CFBundleDisplayName: Aliança
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: pt-BR
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes: [mailto]
+        UIAppFonts:
+          - general_sans_regular.ttf
+          - general_sans_medium.ttf
+          - general_sans_semibold.ttf
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [fetch, remote-notification]
+        BGTaskSchedulerPermittedIdentifiers: [app.alianca.ios.sinal]

@@ -1,0 +1,38 @@
+name: iOS - prints da App Store
+
+# Envia os prints do iPhone 6,9" (gerados pelo workflow "iOS" no branch ios-out, pasta prints/loja)
+# para a versão em preparo no App Store Connect. Roda em Linux (não gasta minutos de Mac).
+# Precisa só do segredo ASC_KEY_P8 (IDs da chave ficam aqui: não são segredo).
+on:
+  workflow_dispatch:
+
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: ios-out }
+      - name: Fastlane
+        run: sudo gem install fastlane -N >/dev/null && fastlane --version | tail -1
+      - name: Chave da API
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          KID: LC73W2D564
+          ISS: f88408c5-baa2-4cd6-96fe-17d37abff8ec
+        run: |
+          test -n "$P8" || { echo "Falta o segredo ASC_KEY_P8 no GitHub."; exit 1; }
+          python3 - <<'EOF'
+          import json, os
+          json.dump({"key_id": os.environ["KID"], "issuer_id": os.environ["ISS"], "key": os.environ["P8"], "in_house": False},
+                    open("/tmp/asc.json", "w"))
+          EOF
+      - name: Enviar prints
+        run: |
+          mkdir -p /tmp/shots/pt-BR
+          cp prints/loja/*.png /tmp/shots/pt-BR/
+          ls -la /tmp/shots/pt-BR
+          fastlane deliver --api_key_path /tmp/asc.json --app_identifier app.alianca.ios --platform ios \
+            --skip_binary_upload true --skip_metadata true --skip_app_version_update true \
+            --screenshots_path /tmp/shots --overwrite_screenshots true --force true \
+            --precheck_include_in_app_purchases false --run_precheck_before_submit false

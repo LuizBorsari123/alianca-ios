@@ -1,0 +1,135 @@
+name: iOS
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'ios/**', '.github/workflows/ios.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  simulador:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ferramentas
+        run: |
+          brew install xcodegen >/dev/null
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Gerar o projeto
+        working-directory: ios
+        run: xcodegen generate
+      - name: Compilar para o simulador
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Alianca.xcodeproj -scheme Alianca -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*Sources|BUILD" || true
+          test -d build/Build/Products/Debug-iphonesimulator/Alianca.app
+      - name: Prints das telas (modo demonstração)
+        working-directory: ios
+        run: |
+          set -x
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone 16') and 'Plus' not in x['name'] and 'Pro' not in x['name']]
+          c=c or [x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          print(c[-1]['udid'])")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          APP="build/Build/Products/Debug-iphonesimulator/Alianca.app"
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p /tmp/prints
+          for cfg in entrada:ele passo2:ele passo4:ela espera:ele inicioNova:ele aviso:ele inicioDesligada:ele inicio:ele inicio:ela guardiao:ela filho:ele assinatura:ele notificacoes:ele perfil:ele; do
+            T=${cfg%%:*}; G=${cfg##*:}
+            for modo in light dark; do
+              [ "$modo" = dark ] && [ "$T" != inicio ] && continue
+              xcrun simctl ui "$UDID" appearance $modo; sleep 2
+              xcrun simctl terminate "$UDID" app.alianca.ios 2>/dev/null || true
+              xcrun simctl launch "$UDID" app.alianca.ios -demoTela "$T" -demoGenero "$G"
+              sleep 6
+              xcrun simctl io "$UDID" screenshot "/tmp/prints/${T}-${G}-${modo}.png"
+            done
+          done
+          ls -la /tmp/prints
+      - name: Prints da App Store (iPhone 6,9 polegadas)
+        working-directory: ios
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if 'Pro Max' in x['name']]
+          print(c[-1]['udid'] if c else '')")
+          [ -z "$UDID" ] && { echo "sem Pro Max"; exit 0; }
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --batteryState charged --cellularBars 4 --wifiBars 3
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl install "$UDID" "build/Build/Products/Debug-iphonesimulator/Alianca.app"
+          mkdir -p /tmp/prints/loja
+          n=1
+          for cfg in inicio:ele guardiao:ela notificacoes:ele inicioNova:ele momento:ele inicio:ela; do
+            T=${cfg%%:*}; G=${cfg##*:}
+            xcrun simctl terminate "$UDID" app.alianca.ios 2>/dev/null || true
+            xcrun simctl launch "$UDID" app.alianca.ios -demoTela "$T" -demoGenero "$G"
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "/tmp/prints/loja/0${n}-${T}-${G}.png"; n=$((n+1))
+          done
+          ls -la /tmp/prints/loja
+      - name: Publicar resultado no branch ios-out
+        if: always()
+        run: |
+          mkdir -p /tmp/saida && cp -r /tmp/prints /tmp/saida/ 2>/dev/null || true
+          grep -E "error:" /tmp/build.log > /tmp/saida/erros.txt 2>/dev/null || true
+          tail -40 /tmp/build.log > /tmp/saida/build-fim.txt 2>/dev/null || true
+          echo "run ${{ github.run_id }} sha ${{ github.sha }} status ${{ job.status }}" > /tmp/saida/meta.txt
+          git config user.name "ios-bot"; git config user.email "ios-bot@users.noreply.github.com"
+          git checkout --orphan ios-out; git rm -rf . -q; git clean -fdxq
+          cp -r /tmp/saida/* .
+          git add -A; git commit -q -m "saida ios ${{ github.run_id }}"; git push -f origin ios-out
+
+  # Envio ao TestFlight (manual). Precisa dos segredos do GitHub:
+  #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (chave da API do App Store Connect) e APPLE_TEAM_ID.
+  testflight:
+    if: github.event_name == 'workflow_dispatch'
+    needs: simulador
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ferramentas
+        run: |
+          brew install xcodegen >/dev/null
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+      - name: Chave da API da Apple
+        env: { P8: '${{ secrets.ASC_KEY_P8 }}' }
+        run: |
+          test -n "$P8" || { echo "Falta o segredo ASC_KEY_P8 no GitHub."; exit 1; }
+          mkdir -p ~/private_keys && printf '%s\n' "$P8" > ~/private_keys/AuthKey.p8
+      - name: Arquivar e enviar
+        working-directory: ios
+        env:
+          ALIANCA_TEAM_ID: 7H52S37P87
+          KID: LC73W2D564
+          ISS: f88408c5-baa2-4cd6-96fe-17d37abff8ec
+        run: |
+          set -o pipefail
+          xcodegen generate
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $HOME/private_keys/AuthKey.p8 -authenticationKeyID $KID -authenticationKeyIssuerID $ISS"
+          xcodebuild -project Alianca.xcodeproj -scheme Alianca -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Alianca.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }} DEVELOPMENT_TEAM=7H52S37P87 $AUTH archive | tail -20
+          cat > /tmp/export.plist <<EOP
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>7H52S37P87</string>
+          </dict></plist>
+          EOP
+          xcodebuild -exportArchive -archivePath build/Alianca.xcarchive -exportOptionsPlist /tmp/export.plist -exportPath build/export $AUTH | tail -20
