@@ -10,6 +10,10 @@ on:
         description: "Prints para pular (ex.: 02,05)"
         required: false
         default: ""
+      substituir:
+        description: "Apagar os prints que já estão na loja antes de enviar"
+        required: false
+        default: "true"
 
 jobs:
   prints:
@@ -45,5 +49,5 @@ jobs:
           mkdir -p /tmp/d/fastlane && cd /tmp/d && echo 'app_identifier("app.alianca.ios")' > fastlane/Deliverfile
           fastlane deliver --api_key_path /tmp/asc.json --app_identifier app.alianca.ios --platform ios \
             --skip_binary_upload true --skip_metadata true --skip_app_version_update true \
-            --screenshots_path /tmp/shots --overwrite_screenshots true --force true \
+            --screenshots_path /tmp/shots --overwrite_screenshots ${{ inputs.substituir }} --force true \
             --precheck_include_in_app_purchases false --run_precheck_before_submit false
