@@ -18,7 +18,7 @@ jobs:
       - name: Ferramentas
         run: |
           brew install xcodegen >/dev/null
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -z "$X" ] && X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); echo "Xcode: $X"; sudo xcode-select -s "$X"
           xcodebuild -version
       - name: Gerar o projeto
         working-directory: ios
@@ -104,7 +104,7 @@ jobs:
       - name: Ferramentas
         run: |
           brew install xcodegen >/dev/null
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -z "$X" ] && X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); echo "Xcode: $X"; sudo xcode-select -s "$X"
       - name: Chave da API da Apple
         env: { P8: '${{ secrets.ASC_KEY_P8 }}' }
         run: |
