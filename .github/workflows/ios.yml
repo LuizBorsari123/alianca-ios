@@ -97,7 +97,6 @@ jobs:
   #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (chave da API do App Store Connect) e APPLE_TEAM_ID.
   testflight:
     if: github.event_name == 'workflow_dispatch'
-    needs: simulador
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
