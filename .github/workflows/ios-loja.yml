@@ -42,6 +42,7 @@ jobs:
           cp prints/loja/*.png /tmp/shots/pt-BR/
           for n in $(echo "${{ inputs.excluir }}" | tr ',' ' '); do rm -f /tmp/shots/pt-BR/${n}-*.png; done
           ls -la /tmp/shots/pt-BR
+          mkdir -p /tmp/d/fastlane && cd /tmp/d && echo 'app_identifier("app.alianca.ios")' > fastlane/Deliverfile
           fastlane deliver --api_key_path /tmp/asc.json --app_identifier app.alianca.ios --platform ios \
             --skip_binary_upload true --skip_metadata true --skip_app_version_update true \
             --screenshots_path /tmp/shots --overwrite_screenshots true --force true \
