@@ -129,32 +129,5 @@ jobs:
         run: |
           set -o pipefail
           xcodegen generate
-          AUTH="-allowProvisioningUpdates -authenticationKeyPath $HOME/private_keys/AuthKey.p8 -authenticationKeyID $KID -authenticationKeyIssuerID $ISS"
-          # Arquiva sem assinar (a assinatura de desenvolvimento exigiria um iPhone cadastrado) e
-          # assina como distribuição na exportação, com certificado gerenciado pela Apple.
-          xcodebuild -project Alianca.xcodeproj -scheme Alianca -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath build/Alianca.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }} DEVELOPMENT_TEAM=7H52S37P87 \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER="" archive | tail -8
-          echo "--- permissões no arquivo:"; codesign -d --entitlements :- build/Alianca.xcarchive/Products/Applications/*.app 2>&1 | head -30
-          cat > /tmp/export.plist <<EOP
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>export</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>teamID</key><string>7H52S37P87</string>
-            <key>uploadSymbols</key><true/>
-          </dict></plist>
-          EOP
-          xcodebuild -exportArchive -archivePath build/Alianca.xcarchive -exportOptionsPlist /tmp/export.plist -exportPath build/export $AUTH | tail -20
-          ls -la build/export
-          # Confere se a permissão de DNS (Network Extension) e o push foram para o app assinado.
-          mkdir -p /tmp/ipa && cd /tmp/ipa && unzip -q -o "$GITHUB_WORKSPACE/ios/build/export/"*.ipa
-          codesign -d --entitlements :- Payload/*.app > /tmp/ent.txt 2>&1 || true
-          echo "--- permissões no app assinado:"; cat /tmp/ent.txt | head -40
-          echo "--- perfil:"; security cms -D -i Payload/*.app/embedded.mobileprovision 2>/dev/null | grep -A6 -E "networkextension|aps-environment|Name</key>" | head -30
-          grep -q "dns-settings" /tmp/ent.txt || { echo "Faltou a permissão dns-settings no app assinado."; exit 1; }
-          cd "$GITHUB_WORKSPACE/ios"
-          cp ~/private_keys/AuthKey.p8 ~/private_keys/AuthKey_$KID.p8
-          xcrun altool --upload-app -t ios -f build/export/*.ipa --apiKey "$KID" --apiIssuer "$ISS" 2>&1 | tail -15
+          which fastlane || brew install fastlane >/dev/null
+          BUILD=${{ github.run_number }} fastlane beta

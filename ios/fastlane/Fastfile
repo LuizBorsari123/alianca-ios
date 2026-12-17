@@ -1,0 +1,45 @@
+# Envio ao TestFlight sem precisar de iPhone cadastrado: assinatura manual de distribuição.
+# Cria um certificado de distribuição só para esta compilação e apaga ao final
+# (a Apple limita a 3; os builds enviados continuam válidos).
+default_platform(:ios)
+
+platform :ios do
+  lane :beta do
+    api = app_store_connect_api_key(
+      key_id: ENV["KID"], issuer_id: ENV["ISS"],
+      key_filepath: File.expand_path("~/private_keys/AuthKey.p8"), in_house: false
+    )
+    create_keychain(name: "ci", password: "ci", default_keychain: true, unlock: true, timeout: 3600, lock_when_sleeps: false)
+    cert_id = nil
+    begin
+      get_certificates(api_key: api, development: false, force: true,
+                       keychain_path: File.expand_path("~/Library/Keychains/ci-db"), keychain_password: "ci",
+                       output_path: "/tmp/cert")
+      cert_id = lane_context[SharedValues::CERT_CERTIFICATE_ID]
+      get_provisioning_profile(api_key: api, app_identifier: "app.alianca.ios", force: true,
+                               output_path: "/tmp/prof", cert_id: cert_id)
+      perfil = lane_context[SharedValues::SIGH_NAME]
+      update_code_signing_settings(path: "Alianca.xcodeproj", use_automatic_signing: false,
+                                   team_id: "7H52S37P87", code_sign_identity: "Apple Distribution",
+                                   profile_name: perfil, bundle_identifier: "app.alianca.ios", targets: ["Alianca"])
+      build_app(project: "Alianca.xcodeproj", scheme: "Alianca", configuration: "Release",
+                export_method: "app-store", output_directory: "build", output_name: "Alianca.ipa",
+                xcargs: "CURRENT_PROJECT_VERSION=#{ENV['BUILD']}",
+                export_options: { provisioningProfiles: { "app.alianca.ios" => perfil } })
+      sh("cd .. && mkdir -p /tmp/ipa && cd /tmp/ipa && unzip -q -o #{File.expand_path('../build/Alianca.ipa')} && codesign -d --entitlements :- Payload/*.app > /tmp/ent.txt 2>&1; grep -E 'dns-settings|aps-environment' /tmp/ent.txt")
+      UI.user_error!("Faltou a permissão dns-settings no app assinado") unless File.read("/tmp/ent.txt").include?("dns-settings")
+      upload_to_testflight(api_key: api, ipa: "build/Alianca.ipa", skip_waiting_for_build_processing: true)
+    ensure
+      if cert_id
+        begin
+          c = Spaceship::ConnectAPI::Certificate.all.find { |x| x.id == cert_id }
+          if c.respond_to?(:delete!) then c.delete!
+          else Spaceship::ConnectAPI.client.tunes_request_client rescue nil; Spaceship::ConnectAPI.provisioning_request_client.delete("certificates/#{cert_id}") end
+          UI.message("Certificado temporário apagado.")
+        rescue => e
+          UI.important("Não consegui apagar o certificado temporário: #{e.message}")
+        end
+      end
+    end
+  end
+end
