@@ -53,7 +53,7 @@ jobs:
               xcrun simctl ui "$UDID" appearance $modo; sleep 2
               xcrun simctl terminate "$UDID" app.alianca.ios 2>/dev/null || true
               xcrun simctl launch "$UDID" app.alianca.ios -demoTela "$T" -demoGenero "$G"
-              sleep 6
+              sleep 12
               xcrun simctl io "$UDID" screenshot "/tmp/prints/${T}-${G}-${modo}.png"
             done
           done
@@ -77,7 +77,7 @@ jobs:
             T=${cfg%%:*}; G=${cfg##*:}
             xcrun simctl terminate "$UDID" app.alianca.ios 2>/dev/null || true
             xcrun simctl launch "$UDID" app.alianca.ios -demoTela "$T" -demoGenero "$G"
-            sleep 6
+            sleep 15
             xcrun simctl io "$UDID" screenshot "/tmp/prints/loja/0${n}-${T}-${G}.png"; n=$((n+1))
           done
           ls -la /tmp/prints/loja
