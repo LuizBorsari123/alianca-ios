@@ -47,6 +47,7 @@ struct Raiz: View {
         let p = Paleta.de(genero: sessao.genero, escuro: (forcado ?? esquema) == .dark)
         Telas().environment(\.paleta, p).tint(p.accent).background(p.ground.ignoresSafeArea())
             .preferredColorScheme(forcado)
+            .task { await Rastreio.pedir(token: sessao.token) }
     }
 }
 

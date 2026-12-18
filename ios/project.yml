@@ -44,6 +44,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: pt-BR
         ITSAppUsesNonExemptEncryption: false
+        NSUserTrackingUsageDescription: "Usamos só para saber qual anúncio trouxe você ao Aliança. Nada sobre bloqueios ou sites acessados é compartilhado."
         LSApplicationQueriesSchemes: [mailto]
         UIAppFonts:
           - general_sans_regular.ttf

@@ -1,4 +1,6 @@
 import Foundation
+import UIKit
+import AppTrackingTransparency
 
 typealias JSON = [String: Any]
 
@@ -53,11 +55,11 @@ enum Api {
 
     // ---- rotas ----
     static func signup(nome: String, email: String, senha: String, genero: String, whatsapp: String = "") async throws -> JSON {
-        try await post("/auth/signup", ["nome": nome, "email": email, "senha": senha, "genero": genero, "aceite": true, "whatsapp": whatsapp, "plataforma": "ios"], nil)
+        try await post("/auth/signup", ["nome": nome, "email": email, "senha": senha, "genero": genero, "aceite": true, "whatsapp": whatsapp, "plataforma": "ios", "rastreio": Rastreio.permitido], nil)
     }
     // funil (onde as pessoas param): nunca trava a tela, falha em silêncio
     static func funil(_ evento: String, _ detalhe: String = "", token: String? = nil) {
-        Task { _ = try? await post("/funil", ["evento": evento, "detalhe": String(detalhe.prefix(100)), "plataforma": "ios"], token) }
+        Task { _ = try? await post("/funil", ["evento": evento, "detalhe": String(detalhe.prefix(100)), "plataforma": "ios", "rastreio": Rastreio.permitido], token) }
     }
     static func login(email: String, senha: String) async throws -> JSON {
         try await post("/auth/login", ["email": email, "senha": senha], nil)
@@ -84,4 +86,18 @@ extension Dictionary where Key == String, Value == Any {
     func b(_ k: String) -> Bool { (self[k] as? Bool) ?? false }
     func o(_ k: String) -> JSON { (self[k] as? JSON) ?? [:] }
     func a(_ k: String) -> [JSON] { (self[k] as? [JSON]) ?? [] }
+}
+
+// Janela da Apple "Permitir que Aliança rastreie sua atividade?" (App Tracking Transparency).
+// Quem permite tem cadastro, teste e compra enviados ao Meta para medir os anúncios.
+// Nada sobre bloqueios, avisos do casal ou o que foi acessado sai do Aliança.
+enum Rastreio {
+    static var permitido: Bool { ATTrackingManager.trackingAuthorizationStatus == .authorized }
+    @MainActor static func pedir(token: String?) async {
+        guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }
+        try? await Task.sleep(nanoseconds: 1_200_000_000) // a janela só aparece com o app já na tela
+        guard UIApplication.shared.applicationState == .active else { return }
+        let r = await ATTrackingManager.requestTrackingAuthorization()
+        Api.funil(r == .authorized ? "rastreio_permitiu" : "rastreio_recusou", token: token)
+    }
 }
