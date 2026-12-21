@@ -94,6 +94,7 @@ extension Dictionary where Key == String, Value == Any {
 enum Rastreio {
     static var permitido: Bool { ATTrackingManager.trackingAuthorizationStatus == .authorized }
     @MainActor static func pedir(token: String?) async {
+        guard Api.demo == nil else { return } // modo de demonstração (prints da loja): sem a janela
         guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }
         try? await Task.sleep(nanoseconds: 1_200_000_000) // a janela só aparece com o app já na tela
         guard UIApplication.shared.applicationState == .active else { return }
