@@ -305,5 +305,5 @@ struct AjudaSenha: View {
 
 /// Texto do convite para o cônjuge, com os links para baixar (Android e iPhone).
 func textoConvite(_ codigo: String) -> String {
-    "Entre comigo no Aliança! Baixe o app (Android: https://aliança.app/android · iPhone: https://aliança.app/iphone), toque em \"Sou o cônjuge, tenho um código\" e use o código \(codigo)."
+    "Entre comigo no Aliança! Baixe o app em https://aliança.app/baixar, toque em \"Sou o cônjuge, tenho um código\" e use o código \(codigo)."
 }

@@ -51,7 +51,7 @@ struct Demo {
                 ["id": "m3", "titulo": "Proteção ligada", "corpo": "A proteção do celular foi ativada.", "ts": agora, "lida": true]]]
         case "/devices":
             return ["aparelhos": [["nome": "iPhone de Luiz", "rotulo": "iPhone de Luiz", "status": "protegido"],
-                                  ["nome": "Android de Maria", "rotulo": "Android de Maria", "status": "protegido"]]]
+                                  ["nome": "iPhone de Maria", "rotulo": "iPhone de Maria", "status": "protegido"]]]
         case "/app/heartbeat":
             return ["ok": true, "dnsId": "demo1234", "bloqueioAtivo": true]
         default:
