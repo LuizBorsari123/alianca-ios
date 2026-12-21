@@ -248,6 +248,12 @@ struct Perfil: View {
                     }.pickerStyle(.menu).tint(p.ink)
                     if !motivoSaida.isEmpty { Campo(rotulo: "Quer contar mais? (opcional)", dica: "", valor: $detalheSaida) }
                     Campo(rotulo: comPin ? "PIN de \(sessao.nomeConjuge)" : "Sua senha", dica: comPin ? "4 dígitos" : "Para confirmar", valor: $segredoExcluir, senha: true, teclado: comPin ? .numberPad : .default)
+                    if comPin {
+                        // Apple 5.1.1(v): a pessoa sempre consegue excluir a própria conta, mesmo sem o PIN.
+                        Link(destination: URL(string: "https://xn--aliana-0ua.app/excluir-conta")!) {
+                            Text("Sem o PIN? Exclua com o seu e-mail e senha em aliança.app/excluir-conta").font(Fonte.semibold(13)).underline()
+                        }
+                    }
                     Botao("Excluir definitivamente", .perigo, ativo: !segredoExcluir.isEmpty) {
                         acao("excluir") {
                             let r = try await Api.post("/conta/excluir", [comPin ? "pin" : "senha": segredoExcluir], sessao.token)
