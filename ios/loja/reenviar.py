@@ -20,7 +20,7 @@ def api(m, c, corpo=None):
         with urllib.request.urlopen(req) as r:
             t = r.read(); return json.loads(t) if t else {}
     except urllib.error.HTTPError as e:
-        print("ERRO", m, c, e.code, e.read().decode()[:1500]); raise
+        print("ERRO", m, c, e.code, e.read().decode()[:3000].replace(chr(10)," ")); raise
 
 v = api("GET", f"/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]
 v = [x for x in v if x["attributes"]["versionString"] == "1.0"][0]
@@ -58,5 +58,11 @@ if ENVIAR:
     abertos = [s for s in subs if s["attributes"]["state"] in ("UNRESOLVED_ISSUES", "READY_FOR_REVIEW")]
     if not abertos: sys.exit("nenhum envio aberto")
     s = abertos[0]
+    itens = api("GET", f"/v1/reviewSubmissions/{s['id']}/items?limit=20")["data"]
+    for it in itens:
+        print("item", it["id"], it["attributes"].get("state"))
+        if it["attributes"].get("state") == "REJECTED":
+            api("PATCH", f"/v1/reviewSubmissionItems/{it['id']}", {"data": {"type": "reviewSubmissionItems", "id": it["id"], "attributes": {"resolved": True}}})
+            print("  marcado como resolvido")
     r = api("PATCH", f"/v1/reviewSubmissions/{s['id']}", {"data": {"type": "reviewSubmissions", "id": s["id"], "attributes": {"submitted": True}}})
     print("reenviado:", r["data"]["attributes"]["state"])
