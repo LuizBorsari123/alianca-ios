@@ -1,0 +1,30 @@
+name: iOS - conferir e reenviar para revisão
+on:
+  workflow_dispatch:
+    inputs:
+      build: { description: "Número da build para a versão 1.0 (vazio = não troca)", required: false, default: "" }
+      enviar: { description: "Reenviar para a revisão (true/false)", required: false, default: "false" }
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir e reenviar
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          KID: LC73W2D564
+          ISS: f88408c5-baa2-4cd6-96fe-17d37abff8ec
+          BUILD: ${{ inputs.build }}
+          ENVIAR: ${{ inputs.enviar }}
+        run: |
+          test -n "$P8" || { echo "Falta o segredo ASC_KEY_P8"; exit 1; }
+          pip install -q pyjwt cryptography
+          python3 - <<'PY'
+          import os, re, textwrap
+          k = os.environ["P8"].replace("\r", "")
+          corpo = re.sub(r"\s+", "", re.sub(r"-----(BEGIN|END) PRIVATE KEY-----", "", k))
+          os.makedirs(os.path.expanduser("~/private_keys"), exist_ok=True)
+          open(os.path.expanduser("~/private_keys/AuthKey.p8"), "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(corpo, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          python3 ios/loja/reenviar.py
