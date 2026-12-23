@@ -23,7 +23,7 @@ def api(metodo, caminho, corpo=None):
 
 # Nota de revisão da assinatura
 api("PATCH", f"/v1/subscriptions/{SUB_ID}", {"data": {"type": "subscriptions", "id": SUB_ID, "attributes": {
-    "reviewNote": "Monthly subscription that unlocks the couple's protection: adult-content DNS filter on all devices of the household and alerts to the spouse. 1-week free trial for new subscribers. Paywall shown after sign-up (screenshot attached). Demo account in the app review notes."}}})
+    "reviewNote": "Monthly subscription that unlocks the couple's protection: inappropriate-content filter on the household devices and alerts to the spouse. 1-week free trial for new subscribers. Paywall shown after sign-up (screenshot attached). Demo account in the app review notes."}}})
 print("nota de revisão: ok")
 
 # Remove print antigo, se houver

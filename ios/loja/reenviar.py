@@ -49,7 +49,7 @@ if META:
     m = json.load(open(os.path.join(os.path.dirname(__file__), "metadados.json")))
     for l in locs:
         api("PATCH", f"/v1/appStoreVersionLocalizations/{l['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": l["id"],
-            "attributes": {"description": m["descricao"], "keywords": m["palavras"], "promotionalText": m["promo"]}}})
+            "attributes": {"description": m["descricao"], "keywords": m["palavras"], "promotionalText": m["promo"], "supportUrl": m["suporte"], "marketingUrl": m["marketing"]}}})
         print("textos da versão atualizados:", l["attributes"]["locale"])
     infos = api("GET", f"/v1/apps/{APP}/appInfos")["data"]
     for inf in infos:
@@ -73,11 +73,32 @@ if BUILD:
         print("build trocada para", BUILD)
 
 subs = api("GET", f"/v1/reviewSubmissions?filter[app]={APP}&filter[platform]=IOS&limit=10")["data"]
+# CANCELAR=true: tira o envio da fila (para poder editar o que fica travado durante a revisão)
+if os.environ.get("CANCELAR") == "true":
+    for s in subs:
+        if s["attributes"]["state"] in ("WAITING_FOR_REVIEW", "READY_FOR_REVIEW", "UNRESOLVED_ISSUES", "IN_REVIEW"):
+            api("PATCH", f"/v1/reviewSubmissions/{s['id']}", {"data": {"type": "reviewSubmissions", "id": s["id"], "attributes": {"canceled": True}}})
+            print("envio cancelado:", s["id"], s["attributes"]["state"])
+    sys.exit(0)
 for s in subs:
     print("envio", s["id"], s["attributes"]["state"])
 if ENVIAR:
     abertos = [s for s in subs if s["attributes"]["state"] in ("UNRESOLVED_ISSUES", "READY_FOR_REVIEW")]
-    if not abertos: sys.exit("nenhum envio aberto")
+    if not abertos:
+        # envio novo: a versão + a assinatura + o grupo de assinaturas
+        novo = api("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+            "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}})["data"]
+        print("envio novo:", novo["id"])
+        api("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
+            "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": novo["id"]}},
+                              "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+        print("item: versão 1.0")
+        for tipo, rel, idx in (("subscriptionSubmissions", "subscription", "6848718827"), ("subscriptionGroupSubmissions", "subscriptionGroup", "22719180")):
+            try:
+                api("POST", f"/v1/{tipo}", {"data": {"type": tipo, "relationships": {rel: {"data": {"type": rel + "s", "id": idx}}}}})
+                print("item:", rel)
+            except Exception: print("aviso: não consegui incluir", rel, "(pode já estar incluído)")
+        abertos = [novo]
     s = abertos[0]
     itens = api("GET", f"/v1/reviewSubmissions/{s['id']}/items?limit=20")["data"]
     for it in itens:

@@ -6,6 +6,8 @@ on:
       enviar: { description: "Reenviar para a revisão (true/false)", required: false, default: "false" }
       meta: { description: "Atualizar textos, nome e informações da revisão a partir de ios/loja/metadados.json (true/false)", required: false, default: "false" }
       demo_senha: { description: "Senha da conta de demonstração (conta de teste)", required: false, default: "" }
+      cancelar: { description: "Tirar o envio atual da fila (true/false)", required: false, default: "false" }
+      assinatura: { description: "Reenviar o print e a nota de revisão da assinatura (true/false)", required: false, default: "false" }
 jobs:
   enviar:
     runs-on: ubuntu-latest
@@ -21,6 +23,8 @@ jobs:
           ENVIAR: ${{ inputs.enviar }}
           META: ${{ inputs.meta }}
           DEMO_SENHA: ${{ inputs.demo_senha }}
+          CANCELAR: ${{ inputs.cancelar }}
+          ASSINATURA: ${{ inputs.assinatura }}
         run: |
           test -n "$P8" || { echo "Falta o segredo ASC_KEY_P8"; exit 1; }
           pip install -q pyjwt cryptography
@@ -31,4 +35,5 @@ jobs:
           os.makedirs(os.path.expanduser("~/private_keys"), exist_ok=True)
           open(os.path.expanduser("~/private_keys/AuthKey.p8"), "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(corpo, 64)) + "\n-----END PRIVATE KEY-----\n")
           PY
+          if [ "$ASSINATURA" = "true" ]; then python3 ios/loja/revisao_assinatura.py ios/loja/assinatura-revisao.png; fi
           python3 ios/loja/reenviar.py
