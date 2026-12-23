@@ -178,7 +178,7 @@ struct AssinaturaTela: View {
                 }
                 Cartao {
                     Rotulo("O que vocês recebem")
-                    Corpo("✓ Bloqueio de conteúdo adulto no celular inteiro, até na navegação privada", 14, forte: true)
+                    Corpo("✓ Bloqueio de conteúdo impróprio no celular inteiro, até na navegação privada", 14, forte: true)
                     Corpo("✓ Aviso ao cônjuge se alguém desligar a proteção", 14, forte: true)
                     Corpo("✓ Seu cônjuge não vê seu histórico, só os avisos importantes", 14, forte: true)
                 }

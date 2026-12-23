@@ -44,6 +44,12 @@ struct Inicio: View {
         }
         .onChange(of: sessao.jornada.i("diasFirmes")) { dias in
             // Pede a avaliação na App Store num momento bom: quando um marco é conquistado (uma vez por marco).
+            // Apple 5.6.3: nunca na primeira abertura nem no cadastro. Só depois de pelo menos 7 dias
+            // usando o app neste iPhone (conta antiga num iPhone novo também espera).
+            let ud = UserDefaults.standard
+            if ud.object(forKey: "primeiraAbertura") == nil { ud.set(Date(), forKey: "primeiraAbertura") }
+            let desde = (ud.object(forKey: "primeiraAbertura") as? Date) ?? Date()
+            guard Date().timeIntervalSince(desde) > 7 * 86400 else { return }
             guard Api.demo == nil, !sessao.ehGuardiao, let marco = [7, 21, 66, 90].last(where: { dias >= $0 }),
                   UserDefaults.standard.integer(forKey: "avaliacaoMarco") < marco else { return }
             UserDefaults.standard.set(marco, forKey: "avaliacaoMarco")
@@ -119,12 +125,12 @@ struct Inicio: View {
         switch protecao.estado {
         case .naoInstalada, .erro:
             Chamada(rotulo: "Atenção", titulo: "Proteção desativada",
-                    texto: "Ligue agora: leva um toque. O conteúdo adulto passa a ser bloqueado no Wi-Fi e no 4G/5G deste iPhone\(sessao.conjuge != nil && sessao.bloqueioAtivo ? ", e \(sessao.nomeConjuge) é avisad\(sessao.conjugeEla ? "a" : "o") se a proteção cair" : "").",
+                    texto: "Ligue agora: leva um toque. O conteúdo impróprio passa a ser bloqueado no Wi-Fi e no 4G/5G deste iPhone\(sessao.conjuge != nil && sessao.bloqueioAtivo ? ", e \(sessao.nomeConjuge) é avisad\(sessao.conjugeEla ? "a" : "o") se a proteção cair" : "").",
                     botao: ativando ? "Ativando…" : "Ativar proteção") { aviso = true }
             if case .erro(let m) = protecao.estado { MensagemErro(texto: m) }
         case .desligada:
             Chamada(rotulo: "Atenção", titulo: "Proteção desligada",
-                    texto: "Religue agora: leva um toque. O conteúdo adulto volta a ser bloqueado no Wi-Fi e no 4G/5G deste iPhone.",
+                    texto: "Religue agora: leva um toque. O conteúdo impróprio volta a ser bloqueado no Wi-Fi e no 4G/5G deste iPhone.",
                     botao: ativando ? "Ligando…" : "Religar proteção") {
                 Task { ativando = true; await protecao.religar(); Religar.deveEstarLigada = true; await sessao.sinal(protegido: protecao.ligada); ativando = false }
             }
@@ -134,7 +140,7 @@ struct Inicio: View {
                 Cartao(variante: .hero) {
                     Rotulo("Sua proteção")
                     Titulo("Protegid\(sessao.genero == "ela" ? "a" : "o") e caminhando", 23)
-                    Corpo(sessao.conjuge != nil ? "\(sessao.nomeConjuge) é avisad\(sessao.conjugeEla ? "a" : "o") se a proteção cair." : "O conteúdo adulto está bloqueado neste iPhone, no Wi-Fi e no 4G/5G.")
+                    Corpo(sessao.conjuge != nil ? "\(sessao.nomeConjuge) é avisad\(sessao.conjugeEla ? "a" : "o") se a proteção cair." : "O conteúdo impróprio está bloqueado neste iPhone, no Wi-Fi e no 4G/5G.")
                 }
             }
             if pedirPin { cartaoPin } else if pedidoEm != nil && !sessao.familia.b("temPin") { cartaoEspera } else {
@@ -301,9 +307,9 @@ struct AvisoDNS: View {
     var body: some View {
         Pagina {
             Titulo("Antes de ligar a proteção", 22).padding(.top, 8)
-            Corpo("Para bloquear conteúdo adulto, o Aliança liga uma VPN local neste iPhone. Ela não leva sua navegação para servidor nenhum: só troca o DNS pelo DNS criptografado do Aliança.", 15, forte: true)
+            Corpo("Para bloquear conteúdo impróprio, o Aliança liga uma VPN local neste iPhone. Ela não leva sua navegação para servidor nenhum: só troca o DNS pelo DNS criptografado do Aliança.", 15, forte: true)
             Corpo("• O que passa pelo filtro: só as consultas de endereço (DNS) de sites e apps, enviadas criptografadas. O conteúdo das páginas não passa por nós.", 14, forte: true)
-            Corpo("• O que registramos: se a proteção está ligada e, quando um endereço é bloqueado, só o horário e a categoria \"conteúdo adulto\". Nunca o site, o link ou o histórico.", 14, forte: true)
+            Corpo("• O que registramos: se a proteção está ligada e, quando um endereço é bloqueado, só o horário e a categoria \"conteúdo impróprio\". Nunca o site, o link ou o histórico.", 14, forte: true)
             Corpo("• Com quem compartilhamos: o cônjuge que você convidar recebe um aviso se a proteção for desligada ou removida e quando houver uma tentativa bloqueada, sem nenhum site. Não vendemos dados nem usamos para anúncios.", 14, forte: true)
             Corpo("Você pode rever isso na Política de privacidade e excluir sua conta quando quiser, em Perfil.", 13)
             Corpo("Em seguida, o iPhone pergunta uma única vez se permite adicionar as configurações de VPN. Toque em Permitir (pode pedir o código do iPhone). Depois disso o app liga sozinho.", 13, forte: true)
@@ -401,7 +407,7 @@ struct InicioFilho: View {
             Cartao(variante: protecao.ligada ? .hero : .alerta) {
                 Rotulo("Este celular")
                 Titulo(protecao.ligada ? "Protegido pela sua família" : "Proteção desligada", 23)
-                Corpo(protecao.ligada ? "Sites e conteúdos adultos ficam bloqueados neste celular, no Wi-Fi e nos dados móveis. Ninguém vê o que você acessa: seus pais só sabem se a proteção está ligada." : "Toque para ligar a proteção deste celular.")
+                Corpo(protecao.ligada ? "Sites e conteúdos impróprios ficam bloqueados neste celular, no Wi-Fi e nos dados móveis. Ninguém vê o que você acessa: seus pais só sabem se a proteção está ligada." : "Toque para ligar a proteção deste celular.")
                 if protecao.estado == .desligada { Botao("Religar proteção", .destaque) { Task { await protecao.religar(); Religar.deveEstarLigada = true; await sessao.sinal(protegido: protecao.ligada) } } }
                 else if !protecao.ligada { Botao("Ativar proteção", .destaque) { aviso = true } }
                 else if sessao.familia.b("temPinFilhos") || sessao.familia.b("temPin") {

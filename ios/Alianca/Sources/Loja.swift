@@ -57,20 +57,33 @@ final class Loja: ObservableObject {
     // Restaurar compras (troca de aparelho ou reinstalação).
     func restaurar() async {
         try? await AppStore.sync()
-        await conferirAssinaturaAtual()
+        await conferirAssinaturaAtual(soDestaConta: false) // pedido explícito: vale qualquer compra deste Apple ID
     }
 
-    // Ao abrir o app: manda ao servidor a assinatura vigente (rede de segurança).
-    func conferirAssinaturaAtual() async {
+    // Ao abrir o app: manda ao servidor a assinatura vigente (rede de segurança). Só a compra feita
+    // por ESTA conta do Aliança (appAccountToken): sem isso, a assinatura de um Apple ID passaria
+    // sozinha para qualquer conta que entrasse no mesmo iPhone (e a revisão da Apple nunca veria a
+    // tela de assinatura numa conta com assinatura vencida).
+    func conferirAssinaturaAtual(soDestaConta: Bool = true) async {
         if Api.demo != nil { return }
+        var minha: UUID? = nil
+        if soDestaConta {
+            guard let token = Chaveiro.ler(), let c = try? await Api.get("/billing/apple/conta", token), let u = UUID(uuidString: c.s("conta")) else { return }
+            minha = u
+        }
         for await r in StoreKit.Transaction.currentEntitlements {
-            if case .verified(let t) = r, t.productID == Self.produtoId { await enviar(jws: r.jwsRepresentation) }
+            guard case .verified(let t) = r, t.productID == Self.produtoId else { continue }
+            if let minha, t.appAccountToken != minha { continue }
+            await enviar(jws: r.jwsRepresentation)
         }
     }
 
     @discardableResult
     private func tratar(_ r: VerificationResult<StoreKit.Transaction>) async -> Bool {
         guard case .verified(let t) = r else { erro = "A App Store não confirmou a compra."; return false }
+        // Renovação/atualização de uma compra de OUTRA conta do Aliança neste iPhone: não associa aqui.
+        if let dono = t.appAccountToken, let token = Chaveiro.ler(), let c = try? await Api.get("/billing/apple/conta", token),
+           let minha = UUID(uuidString: c.s("conta")), dono != minha { await t.finish(); return false }
         let ok = await enviar(jws: r.jwsRepresentation)
         if ok { await t.finish() }
         return ok

@@ -38,7 +38,7 @@ struct Demo {
                                                "membros": tela == "inicioNova" ? [eu] : [eu, conj], "dependentes": []]]
         case "/journey":
             return ["diasFirmes": 24, "meta": 90, "proximoMarco": 66, "faltamParaProximo": 42, "tentativasSemana": 2, "remocoes": 0,
-                    "historico": [["titulo": "Tentativa bloqueada", "corpo": "Conteúdo adulto bloqueado no celular.", "ts": agora, "tipo": "tentativa"],
+                    "historico": [["titulo": "Tentativa bloqueada", "corpo": "Conteúdo impróprio bloqueado no celular.", "ts": agora, "tipo": "tentativa"],
                                   ["titulo": "Proteção ligada", "corpo": "A proteção foi ativada.", "ts": agora, "tipo": "protecao_on"]]]
         case "/subscription":
             let ativa = tela != "assinatura"
@@ -46,7 +46,7 @@ struct Demo {
                     "bloqueio": ["bloqueioAtivo": ativa, "motivo": ativa ? "" : "sem_cartao"]]
         case "/messages":
             return ["naoLidas": 2, "mensagens": [
-                ["id": "m1", "titulo": "Tentativa bloqueada", "corpo": "Uma tentativa de acesso a conteúdo adulto foi bloqueada no celular de Luiz.", "ts": agora, "lida": false],
+                ["id": "m1", "titulo": "Tentativa bloqueada", "corpo": "Uma tentativa de acesso a conteúdo impróprio foi bloqueada no celular de Luiz.", "ts": agora, "lida": false],
                 ["id": "m2", "titulo": "Um tempo de vocês dois", "corpo": "Maria te chamou para um tempo a sós.", "ts": agora, "lida": false, "responderConvite": true],
                 ["id": "m3", "titulo": "Proteção ligada", "corpo": "A proteção do celular foi ativada.", "ts": agora, "lida": true]]]
         case "/devices":
