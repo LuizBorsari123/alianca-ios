@@ -43,6 +43,27 @@ for l in locs:
 rd = api("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail").get("data")
 if rd: print("notas do revisor:", len(rd["attributes"].get("notes") or ""), "caracteres; menciona Android:", "android" in (rd["attributes"].get("notes") or "").lower())
 
+# metadados da loja (ios/loja/metadados.json) e informações para a revisão
+META = os.environ.get("META") == "true"
+if META:
+    m = json.load(open(os.path.join(os.path.dirname(__file__), "metadados.json")))
+    for l in locs:
+        api("PATCH", f"/v1/appStoreVersionLocalizations/{l['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": l["id"],
+            "attributes": {"description": m["descricao"], "keywords": m["palavras"], "promotionalText": m["promo"]}}})
+        print("textos da versão atualizados:", l["attributes"]["locale"])
+    infos = api("GET", f"/v1/apps/{APP}/appInfos")["data"]
+    for inf in infos:
+        if inf["attributes"].get("appStoreState") in ("READY_FOR_SALE",): continue
+        for il in api("GET", f"/v1/appInfos/{inf['id']}/appInfoLocalizations")["data"]:
+            api("PATCH", f"/v1/appInfoLocalizations/{il['id']}", {"data": {"type": "appInfoLocalizations", "id": il["id"],
+                "attributes": {"name": m["nome"], "subtitle": m["subtitulo"]}}})
+            print("nome e subtítulo atualizados:", il["attributes"]["locale"], "->", m["nome"])
+    attrs = {"notes": m["notas"], "demoAccountName": m["demo_usuario"], "demoAccountRequired": True}
+    if os.environ.get("DEMO_SENHA"): attrs["demoAccountPassword"] = os.environ["DEMO_SENHA"]
+    if rd:
+        api("PATCH", f"/v1/appStoreReviewDetails/{rd['id']}", {"data": {"type": "appStoreReviewDetails", "id": rd["id"], "attributes": attrs}})
+        print("informações da revisão atualizadas (notas", len(m["notas"]), "caracteres, conta", m["demo_usuario"] + ")")
+
 if BUILD:
     bs = api("GET", f"/v1/builds?filter[app]={APP}&filter[version]={BUILD}")["data"]
     if not bs: sys.exit(f"build {BUILD} não encontrada")

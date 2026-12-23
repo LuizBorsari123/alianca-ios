@@ -4,6 +4,8 @@ on:
     inputs:
       build: { description: "Número da build para a versão 1.0 (vazio = não troca)", required: false, default: "" }
       enviar: { description: "Reenviar para a revisão (true/false)", required: false, default: "false" }
+      meta: { description: "Atualizar textos, nome e informações da revisão a partir de ios/loja/metadados.json (true/false)", required: false, default: "false" }
+      demo_senha: { description: "Senha da conta de demonstração (conta de teste)", required: false, default: "" }
 jobs:
   enviar:
     runs-on: ubuntu-latest
@@ -17,6 +19,8 @@ jobs:
           ISS: f88408c5-baa2-4cd6-96fe-17d37abff8ec
           BUILD: ${{ inputs.build }}
           ENVIAR: ${{ inputs.enviar }}
+          META: ${{ inputs.meta }}
+          DEMO_SENHA: ${{ inputs.demo_senha }}
         run: |
           test -n "$P8" || { echo "Falta o segredo ASC_KEY_P8"; exit 1; }
           pip install -q pyjwt cryptography
